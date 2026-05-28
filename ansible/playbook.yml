@@ -1,0 +1,77 @@
+---
+- name: Configure Minecraft Server
+  hosts: minecraft
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Install packages
+      apt:
+        name:
+          - openjdk-25-jre-headless
+          - wget
+        state: present
+
+    - name: Create minecraft user
+      user:
+        name: minecraft
+        system: yes
+        create_home: yes
+        home: /opt/minecraft
+
+    - name: Create minecraft server directory
+      file:
+        path: /opt/minecraft/server
+        state: directory
+        owner: minecraft
+        group: minecraft
+        mode: '0755'
+
+    - name: Download Minecraft server
+      get_url:
+        url: https://piston-data.mojang.com/v1/objects/97ccd4c0ed3f81bbb7bfacddd1090b0c56f9bc51/server.jar
+        dest: /opt/minecraft/server/server.jar
+        owner: minecraft
+        group: minecraft
+        mode: '0644'
+
+    - name: Accept EULA
+      copy:
+        dest: /opt/minecraft/server/eula.txt
+        content: "eula=true\n"
+        owner: minecraft
+        group: minecraft
+
+    - name: Create minecraft service
+      copy:
+        dest: /etc/systemd/system/minecraft.service
+        content: |
+          [Unit]
+          Description=Minecraft Server
+          After=network.target
+
+          [Service]
+          User=minecraft
+          WorkingDirectory=/opt/minecraft/server
+          ExecStart=/usr/bin/java -Xmx1G -Xms512M -jar server.jar nogui
+          Restart=on-failure
+
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Reload systemd
+      systemd:
+        daemon_reload: yes
+
+    - name: Enable minecraft service
+      systemd:
+        name: minecraft
+        enabled: yes
+
+    - name: Start minecraft service
+      systemd:
+        name: minecraft
+        state: started

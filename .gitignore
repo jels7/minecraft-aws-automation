@@ -1,0 +1,18 @@
+# Terraform
+.terraform/
+**/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.lock.hcl
+**/.terraform.lock.hcl
+
+# Secrets / keys
+*.pem
+*.ppk
+.aws/
+credentials
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
